@@ -9,8 +9,12 @@ current_branch=$(git symbolic-ref --short HEAD)
 # Lista todas as branches locais
 branches=$(git for-each-ref --format='%(refname:short)' refs/heads/)
 
-# Lista de branches remotas conhecidas localmente (origin/<branch>)
-remote_branches=$(git for-each-ref --format='%(refname:short)' refs/remotes/origin/)
+# Lista de branches que existem de fato no remoto agora (refs/remotes/origin/ pode conter branches já apagadas)
+if ! remote_heads=$(git ls-remote --heads origin); then
+  echo "Erro: não foi possível consultar as branches remotas de origin. Abortando." >&2
+  exit 1
+fi
+remote_branches=$(echo "$remote_heads" | sed 's#.*refs/heads/##')
 
 current_wt_path=$(git rev-parse --show-toplevel)
 
@@ -18,7 +22,7 @@ has_remote_branch() {
   local branch="$1"
   local remote
   for remote in $remote_branches; do
-    if [[ "$remote" == "origin/$branch" ]]; then
+    if [[ "$remote" == "$branch" ]]; then
       return 0
     fi
   done
